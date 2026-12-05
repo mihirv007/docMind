@@ -218,3 +218,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local env & vector DB overrides
+.env.*
+!.env.example
+backend/chroma_db/
+chroma_db/
+frontend/node_modules/
+frontend/dist/
