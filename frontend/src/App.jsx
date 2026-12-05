@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
 import { ChatPanel } from "./components/ChatPanel";
+import { DocumentLibrary } from "./components/DocumentLibrary";
 import { DocumentUpload } from "./components/DocumentUpload";
+import { LandingView } from "./components/LandingView";
+import { Navbar } from "./components/Navbar";
 import { askQuestion, checkHealth, uploadDocument } from "./services/api";
 
 const ALLOWED_EXTENSIONS = [".pdf", ".txt", ".docx"];
@@ -9,16 +12,27 @@ const ALLOWED_EXTENSIONS = [".pdf", ".txt", ".docx"];
 const INITIAL_UPLOAD_STATE = {
   status: "idle",
   message: "",
+  filename: "",
+  documentId: null,
+  chunks: 0,
   loadedBytes: 0,
   totalBytes: null,
   percent: null,
 };
+
+function formatTimeNow() {
+  return new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 function createMessage(role, content, extra = {}) {
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
     role,
     content,
+    timestamp: formatTimeNow(),
     ...extra,
   };
 }
@@ -29,14 +43,19 @@ function hasAllowedExtension(filename) {
 }
 
 function App() {
+  const [activeView, setActiveView] = useState("landing");
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
-  const [question, setQuestion] = useState("");
-  const [messages, setMessages] = useState([]);
   const [uploadState, setUploadState] = useState(INITIAL_UPLOAD_STATE);
   const [uploadedDocuments, setUploadedDocuments] = useState([]);
   const [activeDocumentId, setActiveDocumentId] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [recentQueries, setRecentQueries] = useState([]);
+  const [question, setQuestion] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [backendStatus, setBackendStatus] = useState("checking");
+
+  const uploadAbortRef = useRef(null);
 
   const verifyBackend = useCallback(async () => {
     setBackendStatus("checking");
@@ -62,42 +81,75 @@ function App() {
     return () => controller.abort();
   }, []);
 
-  const handleSelectFile = (file) => {
+  const switchView = useCallback((viewName) => {
+    setActiveView(viewName);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+
+  const scrollToHowItWorks = useCallback(() => {
+    if (activeView !== "landing") {
+      setActiveView("landing");
+      setTimeout(() => {
+        document
+          .getElementById("how-it-works")
+          ?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
+      return;
+    }
+    document
+      .getElementById("how-it-works")
+      ?.scrollIntoView({ behavior: "smooth" });
+  }, [activeView]);
+
+  const openUploadModal = useCallback(() => {
+    setUploadState(INITIAL_UPLOAD_STATE);
+    setSelectedFile(null);
+    setIsUploadModalOpen(true);
+  }, []);
+
+  const closeUploadModal = useCallback(() => {
+    if (uploadAbortRef.current) {
+      uploadAbortRef.current.abort();
+      uploadAbortRef.current = null;
+    }
+    setIsUploadModalOpen(false);
+    setUploadState(INITIAL_UPLOAD_STATE);
+    setSelectedFile(null);
+  }, []);
+
+  const handleFilePicked = useCallback(async (file) => {
+    if (!file) {
+      return;
+    }
+
     setSelectedFile(file);
-    if (uploadState.status === "error" || uploadState.status === "success") {
-      setUploadState(INITIAL_UPLOAD_STATE);
-    }
-  };
 
-  const handleUpload = async () => {
-    if (!selectedFile) {
+    if (!hasAllowedExtension(file.name)) {
       setUploadState({
         ...INITIAL_UPLOAD_STATE,
         status: "error",
-        message: "Please select a PDF, DOCX, or TXT document first.",
+        filename: file.name,
+        message:
+          "Unsupported file type. Please choose a PDF, DOCX, or TXT file.",
       });
-      return false;
+      return;
     }
 
-    if (!hasAllowedExtension(selectedFile.name)) {
-      setUploadState({
-        ...INITIAL_UPLOAD_STATE,
-        status: "error",
-        message: "Unsupported file type. Please choose a PDF, DOCX, or TXT file.",
-      });
-      return false;
-    }
+    const controller = new AbortController();
+    uploadAbortRef.current = controller;
 
     setUploadState({
+      ...INITIAL_UPLOAD_STATE,
       status: "uploading",
-      message: "",
+      filename: file.name,
       loadedBytes: 0,
-      totalBytes: selectedFile.size || null,
+      totalBytes: file.size || null,
       percent: 0,
     });
 
     try {
-      const data = await uploadDocument(selectedFile, {
+      const data = await uploadDocument(file, {
+        signal: controller.signal,
         onUploadProgress: ({ loaded, total, percent }) => {
           setUploadState((prev) => {
             if (prev.status !== "uploading") return prev;
@@ -118,10 +170,13 @@ function App() {
         },
       });
 
+      uploadAbortRef.current = null;
+
       const uploadedDoc = {
         documentId: data.document_id,
         filename: data.filename,
         chunks: data.chunks,
+        uploadedAt: formatTimeNow(),
       };
 
       setUploadedDocuments((prev) => [uploadedDoc, ...prev]);
@@ -131,7 +186,10 @@ function App() {
       setUploadState({
         ...INITIAL_UPLOAD_STATE,
         status: "success",
-        message: `Uploaded ${data.filename} (${data.chunks} chunks indexed, ID: ${data.document_id.slice(0, 8)}...).`,
+        filename: data.filename,
+        documentId: data.document_id,
+        chunks: data.chunks,
+        message: `${data.filename} indexed (${data.chunks} chunks).`,
       });
 
       setMessages((prev) => [
@@ -141,102 +199,147 @@ function App() {
           `${data.filename} processed successfully (${data.chunks} chunks ready).`
         ),
       ]);
-
-      setSelectedFile(null);
-      return true;
     } catch (error) {
+      uploadAbortRef.current = null;
+      if (error?.message === "Upload was cancelled.") {
+        return;
+      }
       setUploadState({
         ...INITIAL_UPLOAD_STATE,
         status: "error",
+        filename: file.name,
         message: error.message || "Document upload failed.",
       });
-      return false;
     }
-  };
+  }, []);
 
-  const handleSendMessage = async () => {
-    const trimmed = question.trim();
-    if (!trimmed || isSending) {
-      return;
-    }
+  const handleGoToChatFromModal = useCallback(() => {
+    setIsUploadModalOpen(false);
+    setUploadState(INITIAL_UPLOAD_STATE);
+    setSelectedFile(null);
+    switchView("chat");
+  }, [switchView]);
 
-    setMessages((prev) => [...prev, createMessage("user", trimmed)]);
+  const handleSendMessage = useCallback(
+    async (overrideQuestion) => {
+      const raw =
+        typeof overrideQuestion === "string" ? overrideQuestion : question;
+      const trimmed = raw.trim();
+      if (!trimmed || isSending) {
+        return;
+      }
+
+      setMessages((prev) => [...prev, createMessage("user", trimmed)]);
+      setRecentQueries((prev) =>
+        [trimmed, ...prev.filter((item) => item !== trimmed)].slice(0, 5)
+      );
+      if (typeof overrideQuestion !== "string") {
+        setQuestion("");
+      }
+      setIsSending(true);
+
+      try {
+        const data = await askQuestion({
+          question: trimmed,
+          documentId: activeDocumentId,
+        });
+
+        setBackendStatus("connected");
+        setMessages((prev) => [
+          ...prev,
+          createMessage("assistant", data.answer, {
+            sources: data.sources || [],
+            documentId: data.document_id || activeDocumentId,
+          }),
+        ]);
+      } catch (error) {
+        setMessages((prev) => [
+          ...prev,
+          createMessage("assistant", `Error: ${error.message}`, {
+            isError: true,
+          }),
+        ]);
+      } finally {
+        setIsSending(false);
+      }
+    },
+    [question, isSending, activeDocumentId]
+  );
+
+  const handleResetChat = useCallback(() => {
+    setMessages([]);
     setQuestion("");
-    setIsSending(true);
+  }, []);
 
-    try {
-      const data = await askQuestion({
-        question: trimmed,
-        documentId: activeDocumentId,
-      });
+  const handleSelectDocumentAndChat = useCallback(
+    (documentId) => {
+      setActiveDocumentId(documentId);
+      switchView("chat");
+    },
+    [switchView]
+  );
 
-      setBackendStatus("connected");
-      setMessages((prev) => [
-        ...prev,
-        createMessage("assistant", data.answer, {
-          sources: data.sources || [],
-          documentId: data.document_id || activeDocumentId,
-        }),
-      ]);
-    } catch (error) {
-      setMessages((prev) => [
-        ...prev,
-        createMessage("assistant", `Error: ${error.message}`, {
-          isError: true,
-        }),
-      ]);
-    } finally {
-      setIsSending(false);
-    }
-  };
-
-  const activeDocument =
-    uploadedDocuments.find((doc) => doc.documentId === activeDocumentId) || null;
   const isUploading =
     uploadState.status === "uploading" || uploadState.status === "processing";
 
   return (
-    <div className="app">
-      <header>
-        <h1>DocMind</h1>
-        <p>Chat with your documents</p>
-        <div className={`connection-pill ${backendStatus}`}>
-          {backendStatus === "connected" && "API connected"}
-          {backendStatus === "checking" && "Checking API..."}
-          {backendStatus === "unreachable" && (
-            <>
-              <span>API unreachable</span>
-              <button
-                type="button"
-                className="retry-link"
-                onClick={verifyBackend}
-              >
-                Retry
-              </button>
-            </>
-          )}
-        </div>
-      </header>
-
-      <DocumentUpload
-        selectedFile={selectedFile}
-        onSelectFile={handleSelectFile}
-        onUpload={handleUpload}
-        uploadState={uploadState}
-        onDismissStatus={() => setUploadState(INITIAL_UPLOAD_STATE)}
-        uploadedDocuments={uploadedDocuments}
-        activeDocumentId={activeDocumentId}
-        onSelectActiveDocument={setActiveDocumentId}
+    <div className="min-h-screen flex flex-col font-sans antialiased text-plum">
+      <Navbar
+        activeView={activeView}
+        onSwitchView={switchView}
+        onScrollToHowItWorks={scrollToHowItWorks}
+        onOpenUploadModal={openUploadModal}
+        documentCount={uploadedDocuments.length}
+        backendStatus={backendStatus}
+        onRetryHealth={verifyBackend}
       />
 
-      <ChatPanel
-        messages={messages}
-        question={question}
-        onQuestionChange={setQuestion}
-        onSendMessage={handleSendMessage}
-        isSending={isSending}
-        isUploading={isUploading}
-        activeDocument={activeDocument}
+      <main className="flex-1 flex flex-col">
+        {activeView === "landing" && (
+          <LandingView
+            onOpenUploadModal={openUploadModal}
+            onOpenChat={() => switchView("chat")}
+          />
+        )}
+
+        {activeView === "chat" && (
+          <ChatPanel
+            messages={messages}
+            question={question}
+            onQuestionChange={setQuestion}
+            onSendMessage={handleSendMessage}
+            onResetChat={handleResetChat}
+            onOpenUploadModal={openUploadModal}
+            isSending={isSending}
+            isUploading={isUploading}
+            uploadedDocuments={uploadedDocuments}
+            activeDocumentId={activeDocumentId}
+            onSelectActiveDocument={setActiveDocumentId}
+            recentQueries={recentQueries}
+          />
+        )}
+
+        {activeView === "library" && (
+          <DocumentLibrary
+            uploadedDocuments={uploadedDocuments}
+            activeDocumentId={activeDocumentId}
+            onSelectDocumentAndChat={handleSelectDocumentAndChat}
+            onOpenUploadModal={openUploadModal}
+          />
+        )}
+      </main>
+
+      <DocumentUpload
+        isOpen={isUploadModalOpen}
+        onClose={closeUploadModal}
+        selectedFile={selectedFile}
+        onFilePicked={handleFilePicked}
+        uploadState={uploadState}
+        onResetUpload={() => {
+          setUploadState(INITIAL_UPLOAD_STATE);
+          setSelectedFile(null);
+        }}
+        onGoToChat={handleGoToChatFromModal}
       />
     </div>
   );

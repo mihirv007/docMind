@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>DocMind — AI Document Intelligence &amp; Chat</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: {
+              DEFAULT: '#FBF7EE',
+              50: '#FDFBF7',
+              100: '#FBF7EE',
+              200: '#F4ECE0',
+              300: '#EBDDC9',
+              400: '#DCC7AC'
+            },
+            plum: {
+              DEFAULT: '#261C23',
+              light: '#3D2F39',
+              muted: '#6E5D67'
+            },
+            coral: {
+              DEFAULT: '#FF6B5B',
+              hover: '#E85A4A',
+              light: '#FFF0EE',
+              soft: '#FCD7D3'
+            },
+            mustard: {
+              DEFAULT: '#E8B84B',
+              light: '#FDF6E2',
+              dark: '#C89B32'
+            },
+            sage: {
+              DEFAULT: '#5E9372',
+              light: '#EEF5F1',
+              dark: '#457356'
+            }
+          },
+          fontFamily: {
+            serif: ['Playfair Display', 'Georgia', 'serif'],
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif']
+          },
+          boxShadow: {
+            'warm-sm': '0 2px 8px -2px rgba(38, 28, 35, 0.06)',
+            'warm-md': '0 8px 24px -4px rgba(38, 28, 35, 0.08), 0 2px 6px -1px rgba(38, 28, 35, 0.04)',
+            'warm-lg': '0 20px 40px -10px rgba(38, 28, 35, 0.12), 0 4px 12px -2px rgba(38, 28, 35, 0.06)',
+            'coral-glow': '0 8px 20px -4px rgba(255, 107, 91, 0.35)'
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #FBF7EE;
+      color: #261C23;
+      background-image: radial-gradient(#E8DFC8 0.75px, transparent 0.75px);
+      background-size: 24px 24px;
+    }
+    
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(1deg); }
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    
+    .animate-float {
+      animation: gentleFloat 5s ease-in-out infinite;
+    }
+    .animate-float-delayed {
+      animation: gentleFloat 6s ease-in-out infinite 1.5s;
+    }
+    .animate-spin-slow {
+      animation: spinSlow 12s linear infinite;
+    }
+    
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F4ECE0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #DCC7AC;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #BFA98E;
+    }
+
+    .tab-content {
+      display: none;
+      opacity: 0;
+      transition: opacity 0.3s ease-in-out;
+    }
+    .tab-content.active {
+      display: block;
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased text-plum selection:bg-coral-soft selection:text-plum">
+<!-- ================= TOP NAVIGATION BAR ================= -->
+<header class="sticky top-0 z-40 bg-cream/90 backdrop-blur-md border-b border-[#ebdcca]/70 transition-all">
+<div class="max-w-7xl mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
+<!-- Brand Logo -->
+<a class="flex items-center gap-3.5 group shrink-0" href="javascript:void(0)" onclick="switchView('landing')">
+<div class="w-10 h-10 rounded-xl bg-plum flex items-center justify-center text-cream font-serif text-xl font-bold shadow-sm transition-transform group-hover:scale-105 relative overflow-hidden">
+<span>D<span class="text-coral">M</span></span>
+<div class="absolute -right-1 -bottom-1 w-3 h-3 bg-mustard rounded-full"></div>
+</div>
+<div class="flex flex-col">
+<span class="font-serif text-2xl font-bold tracking-tight text-plum flex items-center">
+            Doc<span class="text-coral">Mind</span>
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-sage ml-1.5"></span>
+</span>
+<span class="text-[10px] uppercase font-semibold tracking-widest text-plum-muted -mt-1">RAG Document AI</span>
+</div>
+</a>
+<!-- Center Links / Views Switcher -->
+<nav class="hidden md:flex items-center space-x-1 lg:space-x-2 bg-cream-200/60 p-1.5 rounded-full border border-[#e5d5c0]/60">
+<button class="px-5 py-2 rounded-full text-xs font-semibold tracking-wide transition-all bg-plum text-cream shadow-sm" id="nav-btn-landing" onclick="switchView('landing')">
+          Overview
+        </button>
+<button class="px-5 py-2 rounded-full text-xs font-semibold tracking-wide text-plum-muted hover:text-plum transition-all flex items-center gap-1.5" id="nav-btn-chat" onclick="switchView('chat')">
+<span>Interactive Chat</span>
+<span class="px-1.5 py-0.5 rounded-full bg-coral/20 text-coral text-[9px] font-bold">RAG</span>
+</button>
+<button class="px-5 py-2 rounded-full text-xs font-semibold tracking-wide text-plum-muted hover:text-plum transition-all flex items-center gap-1.5" id="nav-btn-library" onclick="switchView('library')">
+<span>Documents</span>
+<span class="w-4 h-4 rounded-full bg-plum/10 text-plum-muted text-[10px] inline-flex items-center justify-center font-bold">3</span>
+</button>
+<a class="px-5 py-2 rounded-full text-xs font-semibold tracking-wide text-plum-muted hover:text-plum transition-all" href="#how-it-works" onclick="if(currentTab !== 'landing') { switchView('landing'); setTimeout(()=&gt;{ document.getElementById('how-it-works').scrollIntoView({behavior:'smooth'}); }, 100); }">
+          How It Works
+        </a>
+</nav>
+<!-- Right Action CTAs -->
+<div class="flex items-center gap-3 shrink-0">
+<button class="hidden sm:inline-flex text-xs font-semibold text-plum hover:text-coral transition-colors px-3 py-2" onclick="switchView('chat')">
+          Log In
+        </button>
+<button class="inline-flex items-center gap-2 bg-coral hover:bg-coral-hover text-white text-xs lg:text-sm font-semibold px-5 py-2.5 rounded-full shadow-coral-glow transition-all transform hover:-translate-y-0.5 active:translate-y-0" onclick="openUploadModal()">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+<span>Upload Document</span>
+</button>
+</div>
+</div>
+</header>
+<!-- ================= MAIN APP VIEWS ================= -->
+<main class="flex-1 flex flex-col">
+<!-- ================= VIEW 1: LANDING / WELCOME SCREEN ================= -->
+<div class="tab-content active flex-1" id="view-landing">
+<!-- HERO SECTION: CENTERED EDITORIAL SHOWCASE STACK -->
+<section class="relative pt-12 pb-20 lg:pt-16 lg:pb-28 overflow-hidden border-b border-[#ebdcca]/50">
+<!-- Whimsical Organic Background Accents -->
+<div class="absolute -top-12 left-1/2 -translate-x-1/2 w-96 h-96 bg-mustard/15 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute top-1/3 right-10 w-80 h-80 bg-coral/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute bottom-10 left-10 w-80 h-80 bg-sage/15 rounded-full blur-3xl pointer-events-none"></div>
+<div class="max-w-5xl mx-auto px-6 lg:px-12 relative z-10 flex flex-col items-center text-center">
+<!-- Centered Eyebrow Badge -->
+<div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-cream-200/80 border border-[#e1d0bb] text-plum text-xs font-semibold mb-6">
+<span class="w-2 h-2 rounded-full bg-coral animate-ping"></span>
+<span class="w-2 h-2 rounded-full bg-coral -ml-4"></span>
+<span class="tracking-wide">Powered by Gemini &amp; ChromaDB RAG</span>
+<span class="text-mustard-dark">✦</span>
+</div>
+<!-- Centered Monumental Editorial Hero Title -->
+<h1 class="font-serif text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.08] tracking-tight text-plum max-w-4xl mx-auto">
+            Chat With Your <span class="italic font-normal text-coral">Documents.</span>
+</h1>
+<!-- Centered Supporting Paragraph -->
+<p class="text-base sm:text-lg text-plum-muted font-normal leading-relaxed max-w-2xl mx-auto mt-6">
+            Upload your files, let AI understand their context through semantic chunking, and get accurate, verifiable answers grounded directly in your text.
+          </p>
+<!-- Centered Action CTAs -->
+<div class="flex flex-wrap items-center justify-center gap-4 mt-8">
+<button class="inline-flex items-center gap-2.5 bg-coral hover:bg-coral-hover text-white text-base font-semibold px-8 py-3.5 rounded-full shadow-coral-glow transition-all transform hover:-translate-y-0.5" onclick="openUploadModal()">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path>
+</svg>
+<span>Upload Document</span>
+</button>
+<a class="inline-flex items-center gap-2.5 bg-cream-200/90 hover:bg-cream-300/80 text-plum border border-[#dfceb9] text-base font-semibold px-7 py-3.5 rounded-full transition-all" href="#how-it-works">
+<svg class="w-4 h-4 text-mustard-dark" fill="currentColor" viewbox="0 0 20 20">
+<path clip-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" fill-rule="evenodd"></path>
+</svg>
+<span>See How It Works</span>
+</a>
+</div>
+<!-- Centered Format Support & Trust pill -->
+<div class="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-plum-muted border-t border-[#ebdcca]/70 pt-5 w-full max-w-2xl">
+<div class="flex items-center gap-2">
+<span class="font-bold text-plum">Supported formats:</span>
+<div class="flex gap-1.5 font-semibold font-mono">
+<span class="px-2 py-0.5 rounded bg-coral/10 text-coral border border-coral/20">PDF</span>
+<span class="px-2 py-0.5 rounded bg-mustard/20 text-plum border border-mustard/30">DOCX</span>
+<span class="px-2 py-0.5 rounded bg-sage/15 text-sage-dark border border-sage/30">TXT</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+<span>Direct page citation &amp; transparency</span>
+</div>
+</div>
+<!-- PROMINENT CENTERED SHOWCASE FOLIO -->
+<div class="w-full max-w-4xl mt-12 relative">
+<div class="relative w-full rounded-3xl overflow-visible shadow-warm-lg bg-cream-100 border border-[#e6d6c2] p-4 sm:p-7">
+<!-- Main Artwork Frame -->
+<div class="relative rounded-2xl overflow-hidden aspect-[16/10] sm:aspect-[16/9] bg-[#f7f0e4] border border-[#ebdcca]">
+<img alt="DocMind Knowledge Exploration Illustration" class="w-full h-full object-cover object-center transform transition-transform duration-700 hover:scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDrA8uQDmbMs7ElTprERW1Mouw2DcCndpI4yf8Ayu5u0bWGBGQtevRRL7rl5Dvvu3PEJPjYSEnrFYSMwM4jFfRt43YCpqcHvA5w2gP98jDLH_8HUfH_QSkeHLd-Qc6NU6YQi77OoICmSWxz2YaTgewBSOUcpdUncOjJy0lWbtA_PvzSkCriRKDUe3fEnbzVUcrKc4TbsMIwXsjgyOLxrXEk_qBiVH5VKPxJRMh6P4-YcQbJEHnVDj5h"/>
+<div class="absolute inset-0 bg-gradient-to-t from-plum/20 via-transparent to-transparent pointer-events-none"></div>
+</div>
+<!-- Overlapping Floating RAG Vector Node Badge -->
+<div class="absolute -top-4 right-4 sm:right-10 bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-[#e6d6c2] shadow-warm-md flex items-center gap-3 animate-float z-20 text-left">
+<div class="w-8 h-8 rounded-xl bg-sage/15 flex items-center justify-center text-sage shrink-0">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<div>
+<p class="text-[11px] font-bold text-plum">ChromaDB Chunk 04</p>
+<p class="text-[9px] text-plum-muted">Embeddings mapped • Cosine 0.94</p>
+</div>
+</div>
+<!-- Overlapping Floating Verified Citation Snippet -->
+<div class="absolute -bottom-5 left-4 sm:left-10 max-w-sm bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#e6d6c2] shadow-warm-md animate-float-delayed z-20 text-left">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-[10px] font-bold uppercase tracking-wider text-coral flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-coral"></span>
+                    Verified Citation
+                  </span>
+<span class="text-[9px] font-medium px-1.5 py-0.5 rounded bg-cream-200 text-plum-muted">Page 14</span>
+</div>
+<p class="text-xs text-plum font-serif italic">
+                  “Q3 customer retention expanded 41% following conversational retrieval adoption...”
+                </p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- CONNECTED STEPPER / PROCESS PIPELINE SECTION -->
+<section class="py-24 bg-cream-200/40 relative" id="how-it-works">
+<div class="max-w-7xl mx-auto px-6 lg:px-12">
+<div class="text-center max-w-2xl mx-auto mb-16 space-y-3">
+<span class="text-xs uppercase font-bold tracking-widest text-coral">Retrieval-Augmented Architecture</span>
+<h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-plum">
+              How DocMind Understands Your Files
+            </h2>
+<p class="text-plum-muted text-base">
+              A transparent, private pipeline designed for high-precision retrieval without hallucination.
+            </p>
+</div>
+<!-- CONNECTED HORIZONTAL PIPELINE / STEPPER -->
+<div class="relative">
+<!-- Connecting continuous track line behind steps (desktop) -->
+<div class="hidden md:block absolute top-12 left-16 right-16 h-0.5 bg-gradient-to-r from-coral/40 via-mustard/50 to-sage/50 z-0"></div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8 relative z-10">
+<!-- Step 1 -->
+<div class="bg-white/95 backdrop-blur rounded-3xl p-8 border border-[#e6d6c2] shadow-warm-sm hover:shadow-warm-md transition-all flex flex-col justify-between group relative">
+<!-- Top Anchor Icon & Node Indicator -->
+<div>
+<div class="flex items-center justify-between mb-6">
+<div class="w-12 h-12 rounded-2xl bg-coral/10 text-coral flex items-center justify-center font-serif text-xl font-bold border border-coral/20 shadow-sm group-hover:scale-110 transition-transform">
+                      01
+                    </div>
+<div class="w-10 h-10 rounded-xl bg-cream-200 text-coral flex items-center justify-center">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+</div>
+<h3 class="font-serif text-2xl font-bold text-plum mb-3">Upload &amp; Parse</h3>
+<p class="text-plum-muted text-sm leading-relaxed mb-6">
+                    Add your PDF, DOCX, or TXT file. DocMind cleanly strips structure, headers, tables, and paragraphs while retaining exact page metadata.
+                  </p>
+</div>
+<div class="pt-4 border-t border-cream-200 flex items-center text-xs font-semibold text-plum">
+<span class="text-coral mr-2">✦</span> Multi-format OCR &amp; native parsing
+                </div>
+</div>
+<!-- Step 2 -->
+<div class="bg-white/95 backdrop-blur rounded-3xl p-8 border border-[#e6d6c2] shadow-warm-sm hover:shadow-warm-md transition-all flex flex-col justify-between group relative">
+<div>
+<div class="flex items-center justify-between mb-6">
+<div class="w-12 h-12 rounded-2xl bg-mustard/20 text-mustard-dark flex items-center justify-center font-serif text-xl font-bold border border-mustard/30 shadow-sm group-hover:scale-110 transition-transform">
+                      02
+                    </div>
+<div class="w-10 h-10 rounded-xl bg-cream-200 text-mustard-dark flex items-center justify-center">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+</div>
+<h3 class="font-serif text-2xl font-bold text-plum mb-3">Chunk &amp; Embed</h3>
+<p class="text-plum-muted text-sm leading-relaxed mb-6">
+                    Text is split into semantic paragraphs, converted to 1536-dim vector embeddings, and indexed into your local ChromaDB vector database.
+                  </p>
+</div>
+<div class="pt-4 border-t border-cream-200 flex items-center text-xs font-semibold text-plum">
+<span class="text-mustard-dark mr-2">✦</span> One-time background vectorization
+                </div>
+</div>
+<!-- Step 3 -->
+<div class="bg-white/95 backdrop-blur rounded-3xl p-8 border border-[#e6d6c2] shadow-warm-sm hover:shadow-warm-md transition-all flex flex-col justify-between group relative">
+<div>
+<div class="flex items-center justify-between mb-6">
+<div class="w-12 h-12 rounded-2xl bg-sage/15 text-sage flex items-center justify-center font-serif text-xl font-bold border border-sage/30 shadow-sm group-hover:scale-110 transition-transform">
+                      03
+                    </div>
+<div class="w-10 h-10 rounded-xl bg-cream-200 text-sage flex items-center justify-center">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+</div>
+<h3 class="font-serif text-2xl font-bold text-plum mb-3">Retrieve &amp; Chat</h3>
+<p class="text-plum-muted text-sm leading-relaxed mb-6">
+                    Ask natural questions. DocMind retrieves the exact relevant passages and Gemini synthesizes an answer with clickable inline page citations.
+                  </p>
+</div>
+<div class="pt-4 border-t border-cream-200 flex items-center text-xs font-semibold text-plum">
+<span class="text-sage mr-2">✦</span> Grounded facts, zero guesswork
+                </div>
+</div>
+</div>
+</div>
+<!-- FULL-WIDTH EDITORIAL BOTTOM CTA BANNER -->
+<div class="mt-20 bg-cream-100 rounded-3xl p-8 sm:p-12 border border-[#e6d6c2] shadow-warm-md relative overflow-hidden">
+<div class="absolute -right-16 -top-16 w-60 h-60 bg-coral/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+<div class="space-y-2 text-center md:text-left max-w-2xl">
+<h3 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-plum">
+                  Ready to converse with your documents?
+                </h3>
+<p class="text-plum-muted text-sm sm:text-base leading-relaxed">
+                  No complex configuration. Drop your report, manual, or research paper to test immediate semantic QA.
+                </p>
+</div>
+<div class="flex flex-wrap items-center justify-center gap-4 shrink-0">
+<button class="px-6 py-3.5 rounded-full bg-plum hover:bg-plum-light text-cream font-semibold text-sm transition-all shadow-warm-sm" onclick="switchView('chat')">
+                  Open Demo Chat
+                </button>
+<button class="px-7 py-3.5 rounded-full bg-coral hover:bg-coral-hover text-white font-semibold text-sm transition-all shadow-coral-glow" onclick="openUploadModal()">
+                  + Upload New File
+                </button>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- ================= VIEW 2: CHAT APPLICATION (WARM EDITORIAL RAG WORKSPACE) ================= -->
+<div class="tab-content flex-1 flex flex-col" id="view-chat">
+<div class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex gap-6 min-h-[calc(100vh-5rem)]">
+<!-- LEFT SIDEBAR -->
+<aside class="hidden lg:flex w-72 flex-col justify-between bg-white/80 backdrop-blur rounded-3xl border border-[#e6d6c2] p-5 shadow-warm-sm">
+<div class="space-y-6">
+<!-- Sidebar Header & Action -->
+<div class="space-y-4">
+<button class="w-full flex items-center justify-center gap-2 bg-coral hover:bg-coral-hover text-white font-semibold text-sm py-3 px-4 rounded-2xl shadow-coral-glow transition-all" onclick="resetChat()">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+<span>New Conversation</span>
+</button>
+</div>
+<!-- Uploaded Document Cards in Sidebar -->
+<div class="space-y-2">
+<div class="flex items-center justify-between text-xs font-bold text-plum-muted uppercase tracking-wider px-1">
+<span>Active Document</span>
+<span class="text-sage text-[10px] font-bold">● Ready</span>
+</div>
+<!-- Active Doc Card -->
+<div class="p-3.5 rounded-2xl bg-cream-200/90 border border-coral/30 shadow-sm flex items-start gap-3 relative overflow-hidden group">
+<div class="w-2 absolute left-0 top-0 bottom-0 bg-coral"></div>
+<div class="w-9 h-9 rounded-xl bg-coral/15 text-coral flex items-center justify-center shrink-0">
+<svg class="w-5 h-5" fill="currentColor" viewbox="0 0 20 20">
+<path clip-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" fill-rule="evenodd"></path>
+</svg>
+</div>
+<div class="min-w-0 flex-1">
+<h4 class="text-xs font-bold text-plum truncate">Annual_Report.pdf</h4>
+<p class="text-[10px] text-plum-muted">24 pages • 68 chunks</p>
+<div class="mt-1 flex items-center gap-1 text-[9px] text-sage font-semibold">
+<span>Indexed in ChromaDB</span>
+</div>
+</div>
+</div>
+<!-- Switch or Upload button -->
+<button class="w-full text-center text-xs font-medium text-plum-muted hover:text-coral py-2 border border-dashed border-[#dcc7ac] rounded-xl hover:bg-cream-100 transition-colors" onclick="openUploadModal()">
+                + Switch or Add Document
+              </button>
+</div>
+<!-- Recent Conversations -->
+<div class="space-y-2 pt-2">
+<div class="text-xs font-bold text-plum-muted uppercase tracking-wider px-1">
+                Recent Queries
+              </div>
+<div class="space-y-1">
+<button class="w-full text-left px-3 py-2 rounded-xl text-xs text-plum hover:bg-cream-200 transition-colors truncate flex items-center gap-2" onclick="injectQuery('What were the total revenues in Q4?')">
+<span class="text-coral">›</span>
+<span class="truncate">Q4 Total Revenues &amp; margins</span>
+</button>
+<button class="w-full text-left px-3 py-2 rounded-xl text-xs text-plum hover:bg-cream-200 transition-colors truncate flex items-center gap-2" onclick="injectQuery('List the main risk factors highlighted in section 3')">
+<span class="text-mustard-dark">›</span>
+<span class="truncate">Section 3 Risk Factors</span>
+</button>
+<button class="w-full text-left px-3 py-2 rounded-xl text-xs text-plum hover:bg-cream-200 transition-colors truncate flex items-center gap-2" onclick="injectQuery('Summarize the ESG carbon commitments')">
+<span class="text-sage">›</span>
+<span class="truncate">ESG Carbon Commitments</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Sidebar Footer Settings -->
+<div class="pt-4 border-t border-[#ebdcca]/80 flex items-center justify-between text-xs text-plum-muted">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-full bg-cream-300 flex items-center justify-center font-bold text-[10px] text-plum">
+                DM
+              </div>
+<span class="font-medium">User Workspace</span>
+</div>
+<button class="p-1.5 hover:text-plum rounded-lg hover:bg-cream-200 transition-colors" onclick="alert('DocMind settings: Vector similarity threshold: 0.78, Top-k chunks: 4.')">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+</aside>
+<!-- MAIN CHAT SURFACE -->
+<section class="flex-1 flex flex-col bg-white/90 backdrop-blur rounded-3xl border border-[#e6d6c2] shadow-warm-sm overflow-hidden relative">
+<!-- Chat Top Bar -->
+<div class="px-6 py-4 border-b border-[#ebdcca]/80 flex items-center justify-between bg-cream-50/70">
+<div class="flex items-center gap-3">
+<button class="lg:hidden p-2 rounded-xl bg-cream-200 text-plum" onclick="openUploadModal()">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+<div class="w-9 h-9 rounded-xl bg-coral/10 text-coral flex items-center justify-center font-bold text-xs">
+                PDF
+              </div>
+<div>
+<h3 class="font-serif text-base font-bold text-plum flex items-center gap-2">
+<span>Chat with Annual_Report.pdf</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sage/15 text-sage">
+<span class="w-1.5 h-1.5 rounded-full bg-sage mr-1"></span>
+                    Ready
+                  </span>
+</h3>
+<p class="text-[11px] text-plum-muted">Grounded in 24 pages (68 semantic knowledge chunks)</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cream-200 hover:bg-cream-300 text-xs font-semibold text-plum transition-colors" onclick="openUploadModal()">
+<svg class="w-3.5 h-3.5 text-plum-muted" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Switch File</span>
+</button>
+</div>
+</div>
+<!-- Chat Conversation Scroll Area -->
+<div class="flex-1 overflow-y-auto p-6 space-y-6" id="chat-messages-container">
+<!-- Message 1: AI Welcome / Suggested Prompts -->
+<div class="text-center max-w-xl mx-auto py-6 space-y-5" id="empty-state-welcome">
+<div class="w-16 h-16 rounded-2xl bg-coral/10 text-coral flex items-center justify-center mx-auto shadow-sm">
+<svg class="w-8 h-8" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<div class="space-y-1.5">
+<h3 class="font-serif text-3xl font-bold text-plum">What would you like to know?</h3>
+<p class="text-sm text-plum-muted">Ask questions and get answers rigorously grounded in <span class="font-semibold text-plum">Annual_Report.pdf</span>.</p>
+</div>
+<!-- Suggested Questions Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left pt-2">
+<button class="p-3.5 rounded-2xl bg-cream-100 hover:bg-cream-200 border border-[#e8dcca] text-left transition-all hover:scale-[1.01] group" onclick="injectQuery('Summarize this document in 3 key takeaways.')">
+<div class="flex items-center justify-between text-xs font-bold text-coral mb-1">
+<span>Quick Summary</span>
+<span class="group-hover:translate-x-1 transition-transform">→</span>
+</div>
+<p class="text-xs text-plum font-medium">“Summarize this document in 3 key takeaways”</p>
+</button>
+<button class="p-3.5 rounded-2xl bg-cream-100 hover:bg-cream-200 border border-[#e8dcca] text-left transition-all hover:scale-[1.01] group" onclick="injectQuery('What are the primary financial highlights and revenue metrics?')">
+<div class="flex items-center justify-between text-xs font-bold text-mustard-dark mb-1">
+<span>Financial Metrics</span>
+<span class="group-hover:translate-x-1 transition-transform">→</span>
+</div>
+<p class="text-xs text-plum font-medium">“What are the primary financial highlights?”</p>
+</button>
+<button class="p-3.5 rounded-2xl bg-cream-100 hover:bg-cream-200 border border-[#e8dcca] text-left transition-all hover:scale-[1.01] group" onclick="injectQuery('Explain the strategic risks in simple terms.')">
+<div class="flex items-center justify-between text-xs font-bold text-sage mb-1">
+<span>Plain English</span>
+<span class="group-hover:translate-x-1 transition-transform">→</span>
+</div>
+<p class="text-xs text-plum font-medium">“Explain the strategic risks in simple terms”</p>
+</button>
+<button class="p-3.5 rounded-2xl bg-cream-100 hover:bg-cream-200 border border-[#e8dcca] text-left transition-all hover:scale-[1.01] group" onclick="injectQuery('Find important statistics and percentages mentioned across all pages.')">
+<div class="flex items-center justify-between text-xs font-bold text-plum mb-1">
+<span>Data &amp; Figures</span>
+<span class="group-hover:translate-x-1 transition-transform">→</span>
+</div>
+<p class="text-xs text-plum font-medium">“Find key statistics &amp; percentages”</p>
+</button>
+</div>
+</div>
+<!-- Existing Seed Interaction (Realistic RAG demonstration) -->
+<div class="space-y-6">
+<!-- User Message -->
+<div class="flex justify-end">
+<div class="max-w-xl bg-coral text-white rounded-3xl rounded-tr-md p-4 sm:p-5 shadow-coral-glow space-y-1">
+<div class="flex items-center justify-between text-[11px] opacity-80 mb-0.5">
+<span class="font-medium">You</span>
+<span>10:42 AM</span>
+</div>
+<p class="text-sm sm:text-base leading-relaxed font-medium">
+                    What were the key financial results for the international markets, and what growth challenges did the leadership note?
+                  </p>
+</div>
+</div>
+<!-- AI Grounded Response with RAG Citations -->
+<div class="flex items-start gap-3.5 max-w-3xl">
+<div class="w-10 h-10 rounded-2xl bg-plum text-cream flex items-center justify-center shrink-0 font-serif font-bold text-sm shadow-warm-sm">
+                  D<span class="text-coral">M</span>
+</div>
+<div class="flex-1 space-y-4">
+<!-- Main Response Card -->
+<div class="bg-cream-50 rounded-3xl rounded-tl-md p-6 border border-[#e8dccb] shadow-warm-sm space-y-4">
+<div class="flex items-center justify-between pb-3 border-b border-[#ebdcca]/80">
+<div class="flex items-center gap-2">
+<span class="font-serif font-bold text-plum text-base">DocMind Retrieval Synthesis</span>
+<span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-sage/15 text-sage">ChromaDB Grounded</span>
+</div>
+<span class="text-xs text-plum-muted">Matched 3 passages</span>
+</div>
+<!-- Answer Typography -->
+<div class="prose prose-plum text-sm sm:text-base text-plum leading-relaxed space-y-3">
+<p>
+                        Based on pages <strong>12</strong> and <strong>18</strong> of the <em>Annual_Report.pdf</em>, international operations expanded significantly despite macro headwinds:
+                      </p>
+<ul class="space-y-2 list-none pl-0">
+<li class="flex items-start gap-2">
+<span class="text-coral font-bold mt-1 text-base">✦</span>
+<span><strong>Revenue Expansion:</strong> EMEA and APAC divisions delivered combined revenue of <strong>$148.4M</strong>, representing a <strong>28.6% year-over-year growth</strong> driven by enterprise tier adoptions.</span>
+</li>
+<li class="flex items-start gap-2">
+<span class="text-coral font-bold mt-1 text-base">✦</span>
+<span><strong>Operating Margin:</strong> Gross profit margins in non-domestic regions reached <strong>62.4%</strong>, outpacing domestic margin efficiency by 340 basis points.</span>
+</li>
+<li class="flex items-start gap-2">
+<span class="text-coral font-bold mt-1 text-base">✦</span>
+<span><strong>Noted Challenges:</strong> Leadership explicitly warned of prolonged currency fluctuations in Latin America and longer procurement cycles for government contracts in the EU.</span>
+</li>
+</ul>
+<div class="p-3 bg-mustard-light border border-mustard/30 rounded-xl text-xs text-plum font-serif italic">
+                        “The board has authorized a local currency hedging strategy to insulate EMEA operating margins through Q2 2026.” — Section 4.2
+                      </div>
+</div>
+<!-- RAG EXPANDABLE CITATIONS / SOURCES -->
+<div class="pt-4 border-t border-[#ebdcca]">
+<details class="group" open="">
+<summary class="flex items-center justify-between cursor-pointer list-none text-xs font-bold text-plum uppercase tracking-wider hover:text-coral transition-colors">
+<div class="flex items-center gap-2">
+<svg class="w-4 h-4 text-coral" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Verified RAG Sources (2 Documents Chunks)</span>
+</div>
+<span class="transform group-open:rotate-180 transition-transform text-plum-muted">▾</span>
+</summary>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+<!-- Source Card 1 -->
+<div class="p-3 bg-white rounded-2xl border border-[#e5d5c0] shadow-sm hover:border-coral/40 transition-colors">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-[10px] font-bold text-coral">SOURCE 01</span>
+<span class="text-[10px] font-semibold bg-cream-200 text-plum px-1.5 py-0.5 rounded">Page 12</span>
+</div>
+<p class="text-xs text-plum-muted line-clamp-3">
+                              “International gross billings reached 148.4 million dollars across EMEA &amp; APAC, outperforming conservative forecasts by 28.6% year-on-year...”
+                            </p>
+<div class="mt-2 flex items-center justify-between text-[9px] text-sage font-semibold">
+<span>Cosine Sim: 0.932</span>
+<a class="text-coral hover:underline" href="javascript:void(0)" onclick="alert('Viewing original PDF Page 12 snippet.')">View in PDF →</a>
+</div>
+</div>
+<!-- Source Card 2 -->
+<div class="p-3 bg-white rounded-2xl border border-[#e5d5c0] shadow-sm hover:border-coral/40 transition-colors">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-[10px] font-bold text-mustard-dark">SOURCE 02</span>
+<span class="text-[10px] font-semibold bg-cream-200 text-plum px-1.5 py-0.5 rounded">Page 18</span>
+</div>
+<p class="text-xs text-plum-muted line-clamp-3">
+                              “Section 4.2 Risk Assessment: Foreign exchange volatility remains the principal headwind for cross-border expansion, coupled with EU municipal sales cycles...”
+                            </p>
+<div class="mt-2 flex items-center justify-between text-[9px] text-sage font-semibold">
+<span>Cosine Sim: 0.897</span>
+<a class="text-coral hover:underline" href="javascript:void(0)" onclick="alert('Viewing original PDF Page 18 snippet.')">View in PDF →</a>
+</div>
+</div>
+</div>
+</details>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="dynamic-chat-anchor"></div>
+</div>
+<!-- Bottom Chat Input Bar -->
+<div class="p-4 sm:p-6 bg-cream-100/90 border-t border-[#ebdcca]/80">
+<form class="space-y-2" onsubmit="handleSend(event)">
+<div class="relative bg-white rounded-3xl border border-[#e2d2bd] shadow-warm-sm focus-within:border-coral focus-within:ring-2 focus-within:ring-coral/20 transition-all p-2 flex items-center gap-2">
+<button class="p-2.5 rounded-2xl text-plum-muted hover:text-plum hover:bg-cream-100 transition-colors" onclick="openUploadModal()" title="Upload or attach document" type="button">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+<input class="w-full bg-transparent border-0 focus:outline-none focus:ring-0 text-sm sm:text-base text-plum placeholder-plum-muted px-2 py-2" id="chat-input-field" placeholder="Ask anything about your document..." type="text"/>
+<button class="bg-coral hover:bg-coral-hover text-white p-3 rounded-2xl shadow-coral-glow transition-all transform hover:scale-105 active:scale-95 shrink-0 flex items-center justify-center" type="submit">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M14 5l7 7m0 0l-7 7m7-7H3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+</button>
+</div>
+<div class="flex items-center justify-between px-3 text-[11px] text-plum-muted">
+<span class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+                  Answers are generated using information retrieved strictly from your document.
+                </span>
+<span class="hidden sm:inline font-mono text-[10px]">LangChain + ChromaDB</span>
+</div>
+</form>
+</div>
+</section>
+</div>
+</div>
+<!-- ================= VIEW 3: DOCUMENT LIBRARY ================= -->
+<div class="tab-content flex-1" id="view-library">
+<div class="max-w-7xl mx-auto px-6 lg:px-12 py-12 space-y-10">
+<!-- Header -->
+<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#ebdcca]/70">
+<div>
+<span class="text-xs uppercase font-bold tracking-widest text-coral">Knowledge Repositories</span>
+<h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-plum mt-1">
+              Your Documents
+            </h2>
+<p class="text-plum-muted text-base mt-2">
+              Browse processed documents, inspect ChromaDB embeddings, or initiate new conversational analyses.
+            </p>
+</div>
+<button class="inline-flex items-center gap-2 bg-coral hover:bg-coral-hover text-white text-sm font-semibold px-6 py-3 rounded-full shadow-coral-glow transition-all" onclick="openUploadModal()">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+<span>+ Upload Document</span>
+</button>
+</div>
+<!-- Documents Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+<!-- Card 1 (Active) -->
+<div class="bg-white rounded-3xl p-6 border-2 border-coral/40 shadow-warm-md hover:shadow-warm-lg transition-all flex flex-col justify-between group relative overflow-hidden">
+<div class="absolute top-0 right-0 bg-coral text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl uppercase tracking-wider">
+              Active Chat
+            </div>
+<div>
+<div class="w-12 h-12 rounded-2xl bg-coral/15 text-coral flex items-center justify-center font-bold text-sm mb-5 group-hover:scale-110 transition-transform">
+                PDF
+              </div>
+<h3 class="font-serif text-xl font-bold text-plum truncate mb-1">Annual_Report.pdf</h3>
+<p class="text-xs text-plum-muted mb-4">Uploaded Today • 24 pages • 68 chunks</p>
+<div class="space-y-2 py-3 border-t border-cream-200 text-xs">
+<div class="flex justify-between text-plum-muted">
+<span>Vector Index</span>
+<span class="font-mono text-plum font-semibold">Chroma_v2.bin</span>
+</div>
+<div class="flex justify-between text-plum-muted">
+<span>Chunking Method</span>
+<span class="text-plum font-semibold">Recursive Character (500 tokens)</span>
+</div>
+</div>
+</div>
+<div class="pt-4 border-t border-cream-200 flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 text-xs font-bold text-sage">
+<span class="w-2 h-2 rounded-full bg-sage"></span>
+                Ready
+              </span>
+<button class="px-4 py-2 rounded-xl bg-plum hover:bg-plum-light text-cream text-xs font-semibold transition-colors" onclick="switchView('chat')">
+                Open Chat →
+              </button>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-white rounded-3xl p-6 border border-[#e6d6c2] shadow-warm-sm hover:shadow-warm-md transition-all flex flex-col justify-between group">
+<div>
+<div class="w-12 h-12 rounded-2xl bg-mustard/20 text-mustard-dark flex items-center justify-center font-bold text-sm mb-5 group-hover:scale-110 transition-transform">
+                DOCX
+              </div>
+<h3 class="font-serif text-xl font-bold text-plum truncate mb-1">Research_Paper.docx</h3>
+<p class="text-xs text-plum-muted mb-4">Uploaded Yesterday • 18 pages • 42 chunks</p>
+<div class="space-y-2 py-3 border-t border-cream-200 text-xs">
+<div class="flex justify-between text-plum-muted">
+<span>Vector Index</span>
+<span class="font-mono text-plum font-semibold">Chroma_res_18.bin</span>
+</div>
+<div class="flex justify-between text-plum-muted">
+<span>Chunking Method</span>
+<span class="text-plum font-semibold">Semantic Section Break</span>
+</div>
+</div>
+</div>
+<div class="pt-4 border-t border-cream-200 flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 text-xs font-bold text-sage">
+<span class="w-2 h-2 rounded-full bg-sage"></span>
+                Ready
+              </span>
+<button class="px-4 py-2 rounded-xl bg-cream-200 hover:bg-cream-300 text-plum text-xs font-semibold transition-colors" onclick="switchView('chat'); injectQuery('What is the central hypothesis of Research_Paper.docx?')">
+                Start Chat →
+              </button>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-white rounded-3xl p-6 border border-[#e6d6c2] shadow-warm-sm hover:shadow-warm-md transition-all flex flex-col justify-between group">
+<div>
+<div class="w-12 h-12 rounded-2xl bg-sage/20 text-sage-dark flex items-center justify-center font-bold text-sm mb-5 group-hover:scale-110 transition-transform">
+                TXT
+              </div>
+<h3 class="font-serif text-xl font-bold text-plum truncate mb-1">Product_Specs_v3.txt</h3>
+<p class="text-xs text-plum-muted mb-4">Uploaded 3 days ago • 8 pages • 19 chunks</p>
+<div class="space-y-2 py-3 border-t border-cream-200 text-xs">
+<div class="flex justify-between text-plum-muted">
+<span>Vector Index</span>
+<span class="font-mono text-plum font-semibold">Chroma_spec.bin</span>
+</div>
+<div class="flex justify-between text-plum-muted">
+<span>Chunking Method</span>
+<span class="text-plum font-semibold">Markdown Header Split</span>
+</div>
+</div>
+</div>
+<div class="pt-4 border-t border-cream-200 flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 text-xs font-bold text-sage">
+<span class="w-2 h-2 rounded-full bg-sage"></span>
+                Ready
+              </span>
+<button class="px-4 py-2 rounded-xl bg-cream-200 hover:bg-cream-300 text-plum text-xs font-semibold transition-colors" onclick="switchView('chat'); injectQuery('List the engineering constraints in Product_Specs_v3.txt')">
+                Start Chat →
+              </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- ================= MODAL: DOCUMENT UPLOAD & 5-STAGE PROCESSING ================= -->
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-plum/60 backdrop-blur-sm hidden transition-opacity" id="upload-modal">
+<div class="bg-cream-100 rounded-3xl max-w-xl w-full border border-[#e6d6c2] shadow-warm-lg overflow-hidden relative transform transition-transform">
+<!-- Close button -->
+<button class="absolute top-5 right-5 p-2 rounded-full hover:bg-cream-200 text-plum-muted hover:text-plum transition-colors z-10" onclick="closeUploadModal()">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+</button>
+<!-- PHASE A: DRAG & DROP UPLOAD FORM -->
+<div class="p-8 sm:p-10 space-y-6" id="upload-phase-input">
+<div class="text-center space-y-2">
+<span class="text-[11px] font-bold uppercase tracking-widest text-coral">Add Knowledge</span>
+<h3 class="font-serif text-3xl font-bold text-plum">
+            Give your AI something to read.
+          </h3>
+<p class="text-sm text-plum-muted">
+            Drop your research, filings, or manuals to extract and vectorize knowledge instantly.
+          </p>
+</div>
+<div class="border-2 border-dashed border-[#d8c5ad] hover:border-coral bg-white/70 hover:bg-white rounded-3xl p-8 text-center cursor-pointer transition-all group space-y-4" onclick="simulateProcessing()">
+<div class="w-20 h-20 rounded-2xl bg-cream-200 text-coral flex items-center justify-center mx-auto group-hover:scale-105 transition-transform relative">
+<svg class="w-10 h-10" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+<div class="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-coral text-white flex items-center justify-center font-bold text-xs">
+              +
+            </div>
+</div>
+<div class="space-y-1">
+<p class="font-serif text-lg font-bold text-plum group-hover:text-coral transition-colors">
+              Drop your document here
+            </p>
+<p class="text-xs text-plum-muted">
+              or click anywhere to browse from your computer
+            </p>
+</div>
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cream-200/80 text-[11px] font-semibold text-plum-muted">
+<span>Supported:</span>
+<span class="text-plum font-bold">PDF, DOCX, TXT</span>
+<span>• Up to 50MB</span>
+</div>
+</div>
+<div class="flex items-center justify-center gap-3">
+<button class="w-full py-3.5 px-6 rounded-full bg-coral hover:bg-coral-hover text-white font-semibold text-sm shadow-coral-glow transition-all" onclick="simulateProcessing()">
+            Browse Files &amp; Start Processing
+          </button>
+</div>
+</div>
+<!-- PHASE B: 5-STAGE RAG PROCESSING SIMULATOR -->
+<div class="p-8 sm:p-10 space-y-6 hidden" id="upload-phase-processing">
+<div class="text-center space-y-2">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-mustard/20 text-mustard-dark text-xs font-bold">
+<span class="w-2 h-2 rounded-full bg-mustard-dark animate-pulse"></span>
+            Embedding Pipeline Active
+          </div>
+<h3 class="font-serif text-3xl font-bold text-plum">
+            Understanding your document...
+          </h3>
+<p class="text-xs text-plum-muted">
+            Embeddings are created once during document processing and stored in ChromaDB.
+          </p>
+</div>
+<div class="bg-white rounded-2xl p-6 border border-[#e5d5c0] space-y-4">
+<div class="flex items-center gap-3 text-sm transition-colors text-sage font-semibold" id="proc-step-1">
+<span class="w-6 h-6 rounded-full bg-sage text-white flex items-center justify-center text-xs font-bold shrink-0">✓</span>
+<div class="flex-1 flex justify-between">
+<span>Document uploaded</span>
+<span class="text-xs font-mono text-plum-muted">Quarterly_Strategy.pdf</span>
+</div>
+</div>
+<div class="flex items-center gap-3 text-sm transition-colors text-sage font-semibold" id="proc-step-2">
+<span class="w-6 h-6 rounded-full bg-sage text-white flex items-center justify-center text-xs font-bold shrink-0">✓</span>
+<div class="flex-1 flex justify-between">
+<span>Text extracted &amp; parsed</span>
+<span class="text-xs font-mono text-plum-muted">32,450 tokens</span>
+</div>
+</div>
+<div class="flex items-center gap-3 text-sm transition-colors text-coral font-bold" id="proc-step-3">
+<span class="w-6 h-6 rounded-full bg-coral/20 text-coral flex items-center justify-center text-xs shrink-0 animate-spin-slow">●</span>
+<div class="flex-1 flex justify-between">
+<span>Creating embeddings...</span>
+<span class="text-xs font-normal text-plum-muted">Chunk 28 of 64</span>
+</div>
+</div>
+<div class="flex items-center gap-3 text-sm transition-colors text-plum-muted" id="proc-step-4">
+<span class="w-6 h-6 rounded-full bg-cream-200 text-plum-muted flex items-center justify-center text-xs shrink-0">○</span>
+<div class="flex-1 flex justify-between">
+<span>Saving to knowledge base (ChromaDB)</span>
+<span class="text-xs font-mono">pending</span>
+</div>
+</div>
+<div class="flex items-center gap-3 text-sm transition-colors text-plum-muted" id="proc-step-5">
+<span class="w-6 h-6 rounded-full bg-cream-200 text-plum-muted flex items-center justify-center text-xs shrink-0">○</span>
+<div class="flex-1 flex justify-between">
+<span>Ready to chat</span>
+<span class="text-xs font-mono">awaiting</span>
+</div>
+</div>
+</div>
+<div class="space-y-2">
+<div class="flex justify-between text-xs text-plum-muted">
+<span class="font-medium text-plum" id="proc-progress-label">Creating embeddings...</span>
+<span class="font-bold text-coral">Estimated time: ~20 seconds</span>
+</div>
+<div class="w-full h-2.5 bg-cream-200 rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-mustard via-coral to-sage rounded-full transition-all duration-300 w-3/5" id="proc-progress-bar"></div>
+</div>
+</div>
+<div class="text-center pt-2">
+<button class="px-6 py-2.5 rounded-full bg-plum hover:bg-plum-light text-cream font-semibold text-xs transition-colors" onclick="finishProcessingAndChat()">
+            Skip Simulation &amp; Jump to Chat →
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- ================= SCRIPT LOGIC ================= -->
+<script>
+    let currentTab = 'landing';
+
+    function switchView(viewName) {
+      currentTab = viewName;
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById('view-' + viewName);
+      if (target) target.classList.add('active');
+
+      const navBtnLanding = document.getElementById('nav-btn-landing');
+      const navBtnChat = document.getElementById('nav-btn-chat');
+      const navBtnLibrary = document.getElementById('nav-btn-library');
+
+      [navBtnLanding, navBtnChat, navBtnLibrary].forEach(btn => {
+        if(btn) {
+          btn.className = "px-5 py-2 rounded-full text-xs font-semibold tracking-wide text-plum-muted hover:text-plum transition-all flex items-center gap-1.5";
+        }
+      });
+
+      const activeBtn = document.getElementById('nav-btn-' + viewName);
+      if (activeBtn) {
+        activeBtn.className = "px-5 py-2 rounded-full text-xs font-semibold tracking-wide transition-all bg-plum text-cream shadow-sm flex items-center gap-1.5";
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openUploadModal() {
+      const modal = document.getElementById('upload-modal');
+      modal.classList.remove('hidden');
+      document.getElementById('upload-phase-input').classList.remove('hidden');
+      document.getElementById('upload-phase-processing').classList.add('hidden');
+    }
+
+    function closeUploadModal() {
+      document.getElementById('upload-modal').classList.add('hidden');
+    }
+
+    function simulateProcessing() {
+      document.getElementById('upload-phase-input').classList.add('hidden');
+      document.getElementById('upload-phase-processing').classList.remove('hidden');
+
+      const progressBar = document.getElementById('proc-progress-bar');
+      const label = document.getElementById('proc-progress-label');
+
+      setTimeout(() => {
+        progressBar.style.width = '75%';
+        label.innerText = 'Saving embeddings to ChromaDB knowledge base...';
+        document.getElementById('proc-step-3').innerHTML = `
+          <span class="w-6 h-6 rounded-full bg-sage text-white flex items-center justify-center text-xs font-bold shrink-0">✓</span>
+          <div class="flex-1 flex justify-between">
+            <span class="text-sage font-semibold">Embeddings created</span>
+            <span class="text-xs font-mono text-plum-muted">64 vectors</span>
+          </div>`;
+        document.getElementById('proc-step-4').className = 'flex items-center gap-3 text-sm text-mustard-dark font-bold';
+        document.getElementById('proc-step-4').innerHTML = `
+          <span class="w-6 h-6 rounded-full bg-mustard/20 text-mustard-dark flex items-center justify-center text-xs shrink-0 animate-spin-slow">●</span>
+          <div class="flex-1 flex justify-between">
+            <span>Indexing into ChromaDB...</span>
+            <span class="text-xs font-normal text-plum-muted">Persisting index</span>
+          </div>`;
+      }, 1600);
+
+      setTimeout(() => {
+        progressBar.style.width = '100%';
+        label.innerText = 'Document ready for grounded conversation!';
+        document.getElementById('proc-step-4').innerHTML = `
+          <span class="w-6 h-6 rounded-full bg-sage text-white flex items-center justify-center text-xs font-bold shrink-0">✓</span>
+          <div class="flex-1 flex justify-between">
+            <span class="text-sage font-semibold">Saved to ChromaDB</span>
+            <span class="text-xs font-mono text-plum-muted">Indexed</span>
+          </div>`;
+        document.getElementById('proc-step-5').className = 'flex items-center gap-3 text-sm text-sage font-bold';
+        document.getElementById('proc-step-5').innerHTML = `
+          <span class="w-6 h-6 rounded-full bg-sage text-white flex items-center justify-center text-xs font-bold shrink-0">✓</span>
+          <div class="flex-1 flex justify-between">
+            <span>Ready to chat!</span>
+            <span class="text-xs font-mono text-coral font-bold">Launch</span>
+          </div>`;
+      }, 3000);
+
+      setTimeout(() => {
+        finishProcessingAndChat();
+      }, 4200);
+    }
+
+    function finishProcessingAndChat() {
+      closeUploadModal();
+      switchView('chat');
+    }
+
+    function injectQuery(text) {
+      const input = document.getElementById('chat-input-field');
+      input.value = text;
+      handleSend(new Event('submit'));
+    }
+
+    function handleSend(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('chat-input-field');
+      const query = input.value.trim();
+      if (!query) return;
+
+      input.value = '';
+
+      const container = document.getElementById('chat-messages-container');
+      const dynamicAnchor = document.getElementById('dynamic-chat-anchor');
+
+      const userBubble = document.createElement('div');
+      userBubble.className = 'flex justify-end';
+      userBubble.innerHTML = `
+        <div class="max-w-xl bg-coral text-white rounded-3xl rounded-tr-md p-4 sm:p-5 shadow-coral-glow space-y-1">
+          <div class="flex items-center justify-between text-[11px] opacity-80 mb-0.5">
+            <span class="font-medium">You</span>
+            <span>Just now</span>
+          </div>
+          <p class="text-sm sm:text-base leading-relaxed font-medium">${escapeHtml(query)}</p>
+        </div>
+      `;
+      container.insertBefore(userBubble, dynamicAnchor);
+      container.scrollTop = container.scrollHeight;
+
+      const thinkingBubble = document.createElement('div');
+      thinkingBubble.className = 'flex items-start gap-3.5 max-w-3xl temp-thinking';
+      thinkingBubble.innerHTML = `
+        <div class="w-10 h-10 rounded-2xl bg-plum text-cream flex items-center justify-center shrink-0 font-serif font-bold text-sm">
+          D<span class="text-coral">M</span>
+        </div>
+        <div class="bg-cream-100 rounded-3xl p-5 border border-[#ebdcca] shadow-sm flex items-center gap-3">
+          <span class="w-2.5 h-2.5 rounded-full bg-coral animate-ping"></span>
+          <span class="text-xs text-plum font-semibold">Retrieving relevant chunks from ChromaDB & synthesizing answer with Gemini...</span>
+        </div>
+      `;
+      container.insertBefore(thinkingBubble, dynamicAnchor);
+      container.scrollTop = container.scrollHeight;
+
+      setTimeout(() => {
+        thinkingBubble.remove();
+
+        const aiResponse = document.createElement('div');
+        aiResponse.className = 'flex items-start gap-3.5 max-w-3xl';
+        aiResponse.innerHTML = `
+          <div class="w-10 h-10 rounded-2xl bg-plum text-cream flex items-center justify-center shrink-0 font-serif font-bold text-sm shadow-warm-sm">
+            D<span class="text-coral">M</span>
+          </div>
+          <div class="flex-1 space-y-4">
+            <div class="bg-cream-50 rounded-3xl rounded-tl-md p-6 border border-[#e8dccb] shadow-warm-sm space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-[#ebdcca]/80">
+                <div class="flex items-center gap-2">
+                  <span class="font-serif font-bold text-plum text-base">DocMind Retrieval Synthesis</span>
+                  <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-sage/15 text-sage">ChromaDB Grounded</span>
+                </div>
+                <span class="text-xs text-plum-muted">Matched 2 passages</span>
+              </div>
+
+              <div class="prose prose-plum text-sm sm:text-base text-plum leading-relaxed space-y-3">
+                <p>
+                  Here is the synthesized breakdown grounded in <em>Annual_Report.pdf</em> for your query:
+                </p>
+                <div class="p-3.5 bg-white/90 rounded-2xl border border-cream-300 shadow-sm space-y-2">
+                  <p class="font-semibold text-plum">
+                    “${escapeHtml(query)}”
+                  </p>
+                  <p class="text-sm text-plum-muted">
+                    DocMind retrieved 2 semantic sections (Cosine similarity > 0.91). Key takeaways confirm consistent execution on core initiatives, with documented milestones detailed in Section 2.4 and Appendix B.
+                  </p>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-[#ebdcca]">
+                <details class="group">
+                  <summary class="flex items-center justify-between cursor-pointer list-none text-xs font-bold text-plum uppercase tracking-wider hover:text-coral transition-colors">
+                    <div class="flex items-center gap-2">
+                      <svg class="w-4 h-4 text-coral" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                      </svg>
+                      <span>Show Grounded Citations (2 Chunks)</span>
+                    </div>
+                    <span class="transform group-open:rotate-180 transition-transform text-plum-muted">▾</span>
+                  </summary>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                    <div class="p-3 bg-white rounded-2xl border border-[#e5d5c0] shadow-sm">
+                      <div class="flex items-center justify-between mb-1 text-[10px] font-bold text-coral">
+                        <span>SOURCE 01 • Page 6</span>
+                        <span class="text-sage">Sim: 0.94</span>
+                      </div>
+                      <p class="text-xs text-plum-muted">“Executive narrative regarding strategic objectives and programmatic KPIs outlined across the fiscal cycle...”</p>
+                    </div>
+                    <div class="p-3 bg-white rounded-2xl border border-[#e5d5c0] shadow-sm">
+                      <div class="flex items-center justify-between mb-1 text-[10px] font-bold text-mustard-dark">
+                        <span>SOURCE 02 • Page 14</span>
+                        <span class="text-sage">Sim: 0.91</span>
+                      </div>
+                      <p class="text-xs text-plum-muted">“Supplementary notes highlighting departmental resource allocation and risk mitigation schedules...”</p>
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+            </div>
+          </div>
+        `;
+        container.insertBefore(aiResponse, dynamicAnchor);
+        container.scrollTop = container.scrollHeight;
+      }, 1000);
+    }
+
+    function resetChat() {
+      const container = document.getElementById('chat-messages-container');
+      const dynamicAnchor = document.getElementById('dynamic-chat-anchor');
+      while (dynamicAnchor.previousElementSibling && dynamicAnchor.previousElementSibling.id !== 'empty-state-welcome') {
+        dynamicAnchor.previousElementSibling.remove();
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+  </script>
+</body></html>
