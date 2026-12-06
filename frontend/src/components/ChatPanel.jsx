@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-
-function getFileExtension(filename = "") {
-  const parts = filename.split(".");
-  return parts.length > 1 ? parts.pop().toUpperCase() : "RAG";
-}
+import { getFileExtension } from "../utils/documents";
 
 const SUGGESTED_PROMPTS = [
   {
@@ -69,7 +65,7 @@ export function ChatPanel({
   };
 
   const extLabel = activeDocument
-    ? getFileExtension(activeDocument.filename)
+    ? getFileExtension(activeDocument.filename, "RAG")
     : "RAG";
 
   return (

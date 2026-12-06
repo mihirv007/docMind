@@ -1,7 +1,4 @@
-function getFileExtension(filename = "") {
-  const parts = filename.split(".");
-  return parts.length > 1 ? parts.pop().toUpperCase() : "DOC";
-}
+import { getFileExtension } from "../utils/documents";
 
 function getBadgeClasses(ext) {
   if (ext === "PDF") return "bg-coral/15 text-coral";

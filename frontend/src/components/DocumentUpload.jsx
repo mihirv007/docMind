@@ -1,13 +1,5 @@
-import { useRef, useState } from "react";
-
-function formatBytes(bytes) {
-  if (typeof bytes !== "number" || Number.isNaN(bytes) || bytes <= 0) {
-    return "";
-  }
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
+import { useEffect, useRef, useState } from "react";
+import { ALLOWED_FILE_ACCEPT, formatBytes } from "../utils/documents";
 
 export function DocumentUpload({
   isOpen,
@@ -20,6 +12,17 @@ export function DocumentUpload({
 }) {
   const fileInputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) {
     return null;
@@ -90,7 +93,7 @@ export function DocumentUpload({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".pdf,.docx,.txt"
+          accept={ALLOWED_FILE_ACCEPT}
           className="hidden"
           onChange={handleFileChange}
           aria-label="Choose a PDF, DOCX, or TXT document"

@@ -98,7 +98,7 @@ Never call Gemini directly from the frontend.
 
 - FastAPI is the only backend API consumed by the frontend.
 - Use a centralized frontend API configuration.
-- Read the backend URL from `VITE_API_BASE_URL`.
+- Read the backend URL from `VITE_API_URL`.
 - Use consistent JSON response structures.
 - Use multipart/form-data for document uploads.
 - Validate uploaded file types and sizes on the backend.
@@ -179,24 +179,36 @@ Backend:
 
 ## 10. Development and Deployment
 
-Local development:
+### Local Development
 
-Backend:
-- Run FastAPI using Uvicorn.
-- Default development port: 8000.
-- API documentation: `/docs`.
+Backend (`backend/`):
+1. Copy `backend/.env.example` to `backend/.env` and fill in `GEMINI_API_KEY`, `CHROMA_API_KEY`, `CHROMA_TENANT`, and `CHROMA_DATABASE`.
+2. Activate the virtual environment and install dependencies:
+   `pip install -r requirements.txt`
+3. Start FastAPI on port `8000`:
+   `uvicorn app.main:app --reload --host 0.0.0.0 --port 8000`
+4. Verify `/health` and API docs at `/docs`.
 
-Frontend:
-- Run Vite development server.
-- Default development port: 5173.
+Frontend (`frontend/`):
+1. Copy `frontend/.env.example` to `frontend/.env.local` with `VITE_API_URL=http://localhost:8000`.
+2. Install dependencies and start Vite on port `5173`:
+   `npm install && npm run dev`
 
-Deployment:
-- Frontend: Vercel.
-- Backend: Separate Python-compatible hosting.
-- Configure production API URL through frontend environment variables.
-- Configure production CORS origins.
-- Use persistent storage for ChromaDB.
-- Never rely on ephemeral serverless filesystem storage for production vector data.
+### Production Deployment
+
+- **Vector Database (Chroma Cloud)**: Create a Chroma Cloud database and supply `CHROMA_API_KEY`, `CHROMA_TENANT`, and `CHROMA_DATABASE` to the backend. Never rely on ephemeral filesystem storage (`./chroma_db`) in production.
+- **Backend (Render)**:
+  - Root Directory: `backend`
+  - Build Command: `pip install -r requirements.txt`
+  - Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+  - Health Check Path: `/health`
+  - Environment Variables: `GEMINI_API_KEY`, `CHROMA_API_KEY`, `CHROMA_TENANT`, `CHROMA_DATABASE`, `CORS_ORIGINS` (your Vercel URL), `FRONTEND_URL` (optional).
+- **Frontend (Vercel)**:
+  - Root Directory: `frontend`
+  - Framework Preset: `Vite`
+  - Build Command: `npm run build`
+  - Output Directory: `dist`
+  - Environment Variable: `VITE_API_URL` (your deployed Render backend URL, e.g. `https://docmind-api.onrender.com`).
 
 ## 11. Rules for AI Coding Agents
 

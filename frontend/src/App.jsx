@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import "./App.css";
 import { ChatPanel } from "./components/ChatPanel";
 import { DocumentLibrary } from "./components/DocumentLibrary";
 import { DocumentUpload } from "./components/DocumentUpload";
 import { LandingView } from "./components/LandingView";
 import { Navbar } from "./components/Navbar";
-import { askQuestion, checkHealth, uploadDocument } from "./services/api";
-
-const ALLOWED_EXTENSIONS = [".pdf", ".txt", ".docx"];
+import {
+  askQuestion,
+  checkHealth,
+  listDocuments,
+  uploadDocument,
+} from "./services/api";
+import { formatTimeNow, hasAllowedExtension } from "./utils/documents";
 
 const INITIAL_UPLOAD_STATE = {
   status: "idle",
@@ -20,13 +23,6 @@ const INITIAL_UPLOAD_STATE = {
   percent: null,
 };
 
-function formatTimeNow() {
-  return new Date().toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 function createMessage(role, content, extra = {}) {
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
@@ -35,11 +31,6 @@ function createMessage(role, content, extra = {}) {
     timestamp: formatTimeNow(),
     ...extra,
   };
-}
-
-function hasAllowedExtension(filename) {
-  const lower = filename.toLowerCase();
-  return ALLOWED_EXTENSIONS.some((ext) => lower.endsWith(ext));
 }
 
 function App() {
@@ -71,7 +62,22 @@ function App() {
     const controller = new AbortController();
 
     checkHealth({ signal: controller.signal })
-      .then(() => setBackendStatus("connected"))
+      .then(() => {
+        setBackendStatus("connected");
+        return listDocuments({ signal: controller.signal });
+      })
+      .then((data) => {
+        const docs = Array.isArray(data?.documents) ? data.documents : [];
+        if (docs.length === 0) return;
+        const mapped = docs.map((doc) => ({
+          documentId: doc.document_id,
+          filename: doc.filename,
+          chunks: doc.chunks,
+          uploadedAt: "Persisted",
+        }));
+        setUploadedDocuments(mapped);
+        setActiveDocumentId((prev) => prev ?? mapped[0].documentId);
+      })
       .catch((error) => {
         if (error?.name !== "AbortError") {
           setBackendStatus("unreachable");
@@ -179,9 +185,16 @@ function App() {
         uploadedAt: formatTimeNow(),
       };
 
-      setUploadedDocuments((prev) => [uploadedDoc, ...prev]);
+      setUploadedDocuments((prev) => [
+        uploadedDoc,
+        ...prev.filter((doc) => doc.documentId !== data.document_id),
+      ]);
       setActiveDocumentId(data.document_id);
       setBackendStatus("connected");
+
+      const statusText = data.deduplicated
+        ? `${data.filename} already indexed (${data.chunks} existing chunks reused).`
+        : `${data.filename} indexed (${data.chunks} chunks).`;
 
       setUploadState({
         ...INITIAL_UPLOAD_STATE,
@@ -189,14 +202,16 @@ function App() {
         filename: data.filename,
         documentId: data.document_id,
         chunks: data.chunks,
-        message: `${data.filename} indexed (${data.chunks} chunks).`,
+        message: statusText,
       });
 
       setMessages((prev) => [
         ...prev,
         createMessage(
           "system",
-          `${data.filename} processed successfully (${data.chunks} chunks ready).`
+          data.deduplicated
+            ? `${data.filename} was already indexed (${data.chunks} chunks ready from ChromaDB).`
+            : `${data.filename} processed successfully (${data.chunks} chunks ready).`
         ),
       ]);
     } catch (error) {

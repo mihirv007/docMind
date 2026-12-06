@@ -1,14 +1,14 @@
-const DEFAULT_API_BASE_URL = "http://localhost:8000";
 const UPLOAD_TIMEOUT_MS = 180_000;
 const CHAT_TIMEOUT_MS = 60_000;
 
 export function getApiBaseUrl() {
-  const configured = import.meta.env.VITE_API_BASE_URL;
-  const baseUrl =
-    typeof configured === "string" && configured.trim()
-      ? configured.trim()
-      : DEFAULT_API_BASE_URL;
-  return baseUrl.replace(/\/+$/, "");
+  const configured = import.meta.env.VITE_API_URL;
+  if (typeof configured !== "string" || !configured.trim()) {
+    throw new Error(
+      "VITE_API_URL is not configured. Set it in frontend/.env.local or Vercel environment variables."
+    );
+  }
+  return configured.trim().replace(/\/+$/, "");
 }
 
 function parseErrorPayload(rawText, fallbackMessage) {
@@ -30,13 +30,26 @@ function parseErrorPayload(rawText, fallbackMessage) {
 }
 
 export async function checkHealth({ signal } = {}) {
-  const response = await fetch(`${getApiBaseUrl()}/`, {
+  const response = await fetch(`${getApiBaseUrl()}/health`, {
     method: "GET",
     signal,
   });
 
   if (!response.ok) {
     throw new Error(`Health check failed (HTTP ${response.status})`);
+  }
+
+  return response.json();
+}
+
+export async function listDocuments({ signal } = {}) {
+  const response = await fetch(`${getApiBaseUrl()}/documents`, {
+    method: "GET",
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to load documents (HTTP ${response.status})`);
   }
 
   return response.json();
